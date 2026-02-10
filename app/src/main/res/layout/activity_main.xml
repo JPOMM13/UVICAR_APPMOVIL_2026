@@ -1,0 +1,267 @@
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:orientation="vertical">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:background="@drawable/fondocabecera"
+        android:orientation="vertical" >
+
+        <FrameLayout
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:layout_weight="6"
+            android:background="#ADADAD"
+            android:padding="0dp" >
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:background="#ADADAD"
+                android:padding="0dp" >
+
+                <fragment
+                    android:id="@+id/map"
+                    android:layout_width="match_parent"
+                    android:layout_height="match_parent"
+                    android:name="com.google.android.gms.maps.SupportMapFragment"/>
+            </LinearLayout>
+
+            <RelativeLayout
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:layout_margin="0dp" >
+<LinearLayout
+                    android:id="@+id/containerListViewUnidades"
+                    android:layout_width="120dp"
+                    android:layout_height="match_parent"
+                    android:layout_gravity="center"
+                    android:background="@drawable/fondocabecera"
+                    android:gravity="center"
+                    android:orientation="vertical"
+                    android:padding="2dp"
+                    android:visibility="invisible" >
+
+                    <EditText
+                        android:id="@+id/txtBusquedaUnidad"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_margin="5dp"
+                        android:ems="15"
+                        android:hint="Búsqueda"
+                        android:textColor="#FFFFFF"
+                        android:textColorHint="#FFFFFF" />
+
+                    <ListView
+                        android:id="@+id/listViewUnidades"
+                        android:layout_width="match_parent"
+                        android:layout_height="0dp"
+                        android:layout_gravity="center_vertical"
+                        android:layout_weight="1"
+                        android:background="@drawable/fondocabecera"
+                        android:gravity="center_vertical"
+                        android:padding="1dp" />
+                </LinearLayout>
+                
+                <Button
+                    android:id="@+id/buttonAntes"
+                    android:layout_width="60dp"
+                    android:layout_height="60dp"
+                    android:layout_alignBottom="@+id/buttonDespues"
+                    android:layout_alignTop="@+id/buttonComando"
+                    android:layout_toRightOf="@+id/buttonComando"
+                    android:background="@drawable/selec_button_redondo"
+                    android:onClick="antes"
+                    android:text="ant"
+                    android:textColor="#FAFAFA"
+                    android:textSize="14sp"
+                    android:textStyle="bold"
+                    android:visibility="invisible" />
+
+                <Button
+                    android:id="@+id/buttonInfo"
+                    android:layout_width="60dp"
+                    android:layout_height="60dp"
+                    android:layout_alignBottom="@+id/buttonComando"
+                    android:layout_alignTop="@+id/buttonComando"
+                    android:layout_toLeftOf="@+id/buttonComando"
+                    android:background="@drawable/selec_button_redondo"
+                    android:onClick="info"
+                    android:padding="5dp"
+                    android:text="Info"
+                    android:textColor="#FAFAFA"
+                    android:textSize="17sp"
+                    android:textStyle="bold"
+                    android:visibility="invisible" />
+
+                <Button
+                    android:id="@+id/buttonPuntos"
+                    android:layout_width="60dp"
+                    android:layout_height="60dp"
+                    android:layout_alignParentBottom="true"
+                    
+                    android:layout_alignTop="@+id/buttonInfo"
+                    android:layout_toLeftOf="@+id/buttonInfo"
+                    android:background="@drawable/selec_button_redondo"
+                    android:onClick="puntos"
+                    android:padding="5dp"
+                    android:text="Más Puntos"
+                    android:textColor="#FAFAFA"
+                    android:textStyle="bold"
+                    android:visibility="invisible" />
+
+                <Button
+                    android:id="@+id/buttonDespues"
+                    android:layout_width="60dp"
+                    android:layout_height="60dp"
+                    android:layout_alignParentBottom="true"
+                    
+                    android:layout_alignTop="@+id/buttonComando"
+                    android:layout_toRightOf="@+id/buttonAntes"
+                    android:background="@drawable/selec_button_redondo"
+                    android:onClick="despues"
+                    android:text="dsp"
+                    android:textColor="#FAFAFA"
+                    android:textSize="14sp"
+                    android:textStyle="bold" />
+
+                <Button
+                    android:id="@+id/buttonComando"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_alignParentBottom="true"
+                    android:layout_centerHorizontal="true"
+                    android:background="@drawable/selec_button"
+                    android:onClick="mandarComando"
+                    android:padding="5dp"
+                    android:text="Enviar\nComandos"
+                    android:textColor="#FAFAFA"
+                    android:textSize="16sp" />
+
+                <ScrollView
+                    android:id="@+id/containerInfo"
+                    android:layout_width="180dp"
+                    android:layout_height="200dp"
+                    android:layout_above="@+id/buttonAntes"
+                    android:layout_alignParentRight="true"
+                    android:background="@drawable/fondocabecera"
+                    android:gravity="center"
+                    android:orientation="vertical"
+                    android:padding="2dp"
+                    android:visibility="invisible" >
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:orientation="vertical" >
+
+                        <LinearLayout
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content" >
+
+                            <TextView
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:text="Velocidad: "
+                                android:textColor="#FFFFFF" />
+
+                            <TextView
+                                android:id="@+id/textViewVelocidad"
+                                android:layout_width="fill_parent"
+                                android:layout_height="wrap_content"
+                                android:gravity="right"
+                                android:text="Velocidad "
+                                android:textColor="#FFFFFF"
+                                android:textSize="16sp"
+                                android:textStyle="bold" />
+                        </LinearLayout>
+
+                        <LinearLayout
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content" >
+
+                            <TextView
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:text="Motor: "
+                                android:textColor="#FFFFFF" />
+
+                            <TextView
+                                android:id="@+id/textViewMotor"
+                                android:layout_width="fill_parent"
+                                android:layout_height="wrap_content"
+                                android:gravity="right"
+                                android:text="Motor "
+                                android:textColor="#FFFFFF"
+                                android:textSize="16sp"
+                                android:textStyle="bold" />
+                        </LinearLayout>
+
+                        <LinearLayout
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content" >
+
+                            <TextView
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:text="Movilizado:"
+                                android:textColor="#FFFFFF" />
+
+                            <TextView
+                                android:id="@+id/textViewMovilizado"
+                                android:layout_width="fill_parent"
+                                android:layout_height="wrap_content"
+                                android:gravity="right"
+                                android:text="Movilizado "
+                                android:textColor="#FFFFFF"
+                                android:textSize="16sp"
+                                android:textStyle="bold" />
+                        </LinearLayout>
+
+                        <LinearLayout
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content" >
+
+                            <TextView
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:text="Pestillos: "
+                                android:textColor="#FFFFFF" />
+
+                            <TextView
+                                android:id="@+id/textViewPestillos"
+                                android:layout_width="fill_parent"
+                                android:layout_height="wrap_content"
+                                android:gravity="right"
+                                android:text="Pestillos"
+                                android:textColor="#FFFFFF"
+                                android:textSize="16sp"
+                                android:textStyle="bold" />
+                        </LinearLayout>
+
+                        <TextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:text="Referencia "
+                            android:textColor="#FFFFFF" />
+
+                        <TextView
+                            android:id="@+id/textViewReferencia"
+                            android:layout_width="fill_parent"
+                            android:layout_height="wrap_content"
+                            android:gravity="center"
+                            android:text="Referencia "
+                            android:textColor="#FFFFFF"
+                            android:textSize="16sp"
+                            android:textStyle="bold" />
+                    </LinearLayout>
+                </ScrollView>
+
+            </RelativeLayout>
+        </FrameLayout>
+    </LinearLayout>
+
+</FrameLayout>

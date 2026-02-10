@@ -1,0 +1,35 @@
+<menu xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:tools="http://schemas.android.com/tools"
+    tools:context="com.uvicar.movil.uvicar.MainActivity" >
+    
+   
+   <item
+        android:id="@+id/menu_search"
+        android:icon="@drawable/ic_action_search"
+        android:showAsAction="ifRoom|withText"
+        android:title="Buscar"/>  
+        
+             <item
+        android:id="@+id/menu_all"
+        android:icon="@drawable/ic_action_flota"
+        android:showAsAction="ifRoom|withText"
+        android:title="Todos"/>
+    
+    <item
+        android:id="@+id/menu_refresh"
+        android:icon="@drawable/ic_action_refresh"
+        android:showAsAction="ifRoom|withText"
+        android:title="Actualizar"/>
+        
+   <!--
+    <item
+        android:id="@+id/search"
+        android:title="placa"
+        android:icon="@drawable/ic_action_search"
+        app:showAsAction="ifRoom|collapseActionView"
+        app:actionViewClass="android.support.v7.widget.SearchView"/>-->
+   
+    
+
+</menu>

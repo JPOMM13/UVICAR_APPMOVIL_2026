@@ -1,0 +1,19 @@
+
+Para generar la firma SHA
+keytool -list -v -alias keyUvicar3.0 -keystore C:\Users\Admin\Documents\JPOMM\CAPACITACIONES\Uvicar\DOCUMENTACION\PROYECTOS\UVICARMIGRACION\UVICAR30\uvicar3.jks
+
+Alias name: keyUvicar3.0
+Creation date: Jun 6, 2023
+Entry type: PrivateKeyEntry
+Certificate chain length: 1
+Certificate[1]:
+Owner: OU=Uvicar, CN=John Manchego Medina
+Issuer: OU=Uvicar, CN=John Manchego Medina
+Serial number: 1
+Valid from: Tue Jun 06 18:56:52 COT 2023 until: Sat May 30 18:56:52 COT 2048
+Certificate fingerprints:
+         SHA1: A9:7E:A1:DC:7C:39:A5:B8:38:A0:B2:23:BE:BB:FC:AE:9C:BF:3F:7D
+         SHA256: 5B:66:36:EA:7E:78:80:5E:0E:A7:9E:CF:E2:F2:AF:CB:58:5B:31:D1:6C:7B:7D:69:6E:29:65:78:F0:66:D7:E9
+Signature algorithm name: SHA256withRSA
+Subject Public Key Algorithm: 2048-bit RSA key
+Version: 1
