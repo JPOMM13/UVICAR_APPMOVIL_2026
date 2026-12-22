@@ -1,6 +1,6 @@
 
 Para generar la firma SHA
-keytool -list -v -alias keyUvicar3.0 -keystore C:\Users\Admin\Documents\JPOMM\CAPACITACIONES\Uvicar\DOCUMENTACION\PROYECTOS\UVICARMIGRACION\UVICAR30\uvicar3.jks
+keytool -list -v -alias keyUvicar3.0 -keystore C:\Users\Admin\Dosi si ccuments\JPOMM\CAPACITACIONES\Uvicar\DOCUMENTACION\PROYECTOS\UVICARMIGRACION\UVICAR30\uvicar3.jks
 
 Alias name: keyUvicar3.0
 Creation date: Jun 6, 2023
