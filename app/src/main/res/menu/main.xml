@@ -7,19 +7,20 @@
    <item
         android:id="@+id/menu_search"
         android:icon="@drawable/ic_action_search"
-        android:showAsAction="ifRoom|withText"
+        app:showAsAction="always|collapseActionView"
+        app:actionViewClass="androidx.appcompat.widget.SearchView"
         android:title="Buscar"/>  
         
              <item
         android:id="@+id/menu_all"
         android:icon="@drawable/ic_action_flota"
-        android:showAsAction="ifRoom|withText"
+        app:showAsAction="ifRoom"
         android:title="Todos"/>
     
     <item
         android:id="@+id/menu_refresh"
         android:icon="@drawable/ic_action_refresh"
-        android:showAsAction="ifRoom|withText"
+        app:showAsAction="ifRoom"
         android:title="Actualizar"/>
         
    <!--

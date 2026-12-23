@@ -22,6 +22,9 @@ import android.widget.Toast;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.core.app.ActivityCompat;
 import androidx.core.content.ContextCompat;
+import androidx.core.graphics.Insets;
+import androidx.core.view.ViewCompat;
+import androidx.core.view.WindowInsetsCompat;
 
 import com.uvicar.movil2023.R;
 import com.uvicar.movil2023.R.id;
@@ -63,7 +66,16 @@ public class LoginActivity extends AppCompatActivity implements View.OnClickList
 	protected void onCreate(Bundle savedInstanceState) {
 		super.onCreate(savedInstanceState);
 		setContentView(R.layout.activity_login);
-
+		View content = findViewById(R.id.loginContent);
+		ViewCompat.setOnApplyWindowInsetsListener(content, (view, insets) -> {
+			Insets bars = insets.getInsets(WindowInsetsCompat.Type.systemBars()
+					| WindowInsetsCompat.Type.displayCutout());
+			Insets keyboard = insets.getInsets(WindowInsetsCompat.Type.ime());
+			view.setPadding(bars.left, bars.top, bars.right,
+					Math.max(bars.bottom, keyboard.bottom));
+			return WindowInsetsCompat.CONSUMED;
+		});
+		ViewCompat.requestApplyInsets(content);
 
 		try {
 			if (!canAccessLocation()) {

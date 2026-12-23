@@ -46,19 +46,13 @@ public class AdapterFlotas extends BaseAdapter {
 		if(v==null)
 		{
 			LayoutInflater vi = (LayoutInflater)ctx.getSystemService(Context.LAYOUT_INFLATER_SERVICE);
-			v = vi.inflate(R.layout.flota_item, null);
+			v = vi.inflate(R.layout.flota_item, parent, false);
 		}
 		FlotaVO vo = data.get(position);
 		TextView titulo = (TextView)v.findViewById(R.id.tv_title);
 		
-		if (vo.getNombre().length()>16)
-		{			
-			titulo.setText(vo.getNombre().substring(0, 12)+"...");
-		}
-		else
-		{
-			titulo.setText(vo.getNombre());
-		}
+		titulo.setText(vo.getNombre());
+
 		return v;
 	}
 

@@ -22,8 +22,7 @@ import android.graphics.Typeface;
 import android.graphics.drawable.ColorDrawable;
 import android.os.Build;
 import android.os.Bundle;
-import android.text.Editable;
-import android.text.TextWatcher;
+import android.text.InputType;
 import android.util.Log;
 import android.util.TypedValue;
 import android.view.Display;
@@ -33,6 +32,7 @@ import android.view.View;
 import android.view.View.OnClickListener;
 import android.view.Window;
 import android.view.inputmethod.InputMethodManager;
+import android.view.inputmethod.EditorInfo;
 import android.widget.AdapterView;
 import android.widget.AdapterView.OnItemClickListener;
 import android.widget.ArrayAdapter;
@@ -47,7 +47,12 @@ import android.widget.Toast;
 
 import androidx.annotation.NonNull;
 import androidx.appcompat.app.AppCompatActivity;
+import androidx.appcompat.widget.SearchView;
 import androidx.core.app.NotificationCompat;
+import androidx.core.graphics.Insets;
+import androidx.core.view.ViewCompat;
+import androidx.core.view.WindowInsetsCompat;
+import androidx.core.view.WindowInsetsControllerCompat;
 
 import com.daimajia.androidanimations.library.Techniques;
 import com.daimajia.androidanimations.library.YoYo;
@@ -95,6 +100,7 @@ public class MainActivity extends AppCompatActivity implements OnMapReadyCallbac
 	SharedPreferences prefs;
 	String nombreUsuario;
 	int seleccionado;
+	private int idUnidadSeleccionada = -1;
 	int flagMasPuntos=0;
 	Button botonMasPuntos;
 	Button botonAntes;
@@ -102,7 +108,7 @@ public class MainActivity extends AppCompatActivity implements OnMapReadyCallbac
 	Button botonEnviarComando;
 	Button botonInfo;
 	EditText ingresar;
-	EditText textBusqueda;
+	private MenuItem menuBusqueda;
 	LinearLayout containerListView;
 	ScrollView containerInfo;
 	TextView textViewVelocidad;
@@ -153,6 +159,18 @@ public class MainActivity extends AppCompatActivity implements OnMapReadyCallbac
 		super.onCreate(savedInstanceState);
 		Log.i(TAG, "ENTRO MAIN");
 		setContentView(R.layout.activity_main);
+		View content = findViewById(R.id.mainContent);
+		ViewCompat.setOnApplyWindowInsetsListener(content, (view, insets) -> {
+			Insets bars = insets.getInsets(WindowInsetsCompat.Type.systemBars()
+					| WindowInsetsCompat.Type.displayCutout());
+			Insets keyboard = insets.getInsets(WindowInsetsCompat.Type.ime());
+			view.setPadding(bars.left, bars.top, bars.right,
+					Math.max(bars.bottom, keyboard.bottom));
+			return WindowInsetsCompat.CONSUMED;
+		});
+		ViewCompat.requestApplyInsets(content);
+		new WindowInsetsControllerCompat(getWindow(), content)
+				.setAppearanceLightStatusBars(true);
 		esPrimero = false;
 		setTitle("");
 		Intent intent=getIntent();
@@ -169,8 +187,8 @@ public class MainActivity extends AppCompatActivity implements OnMapReadyCallbac
 				Log.i(TAG,"Entro flag");
 			}
 		}
-		initServices();
 		initWidgets();
+		initServices();
 		//actualizar5min();
 		ctx=this;
 		mgr=(NotificationManager)this.getSystemService(Context.NOTIFICATION_SERVICE);
@@ -307,7 +325,10 @@ public class MainActivity extends AppCompatActivity implements OnMapReadyCallbac
 			mapa.animateCamera(location);
 			unidades.clear();
 			Log.d("INFO", "ASGINA LAS UNIDADES ");
+			vo.setOrden(0);
 			unidades.add(vo);
+			seleccionado = 0;
+			idUnidadSeleccionada = vo.getId();
 			aparecer(botonInfo);
 			//mgr.cancelAll();
 			//mBuilder
@@ -421,8 +442,48 @@ public class MainActivity extends AppCompatActivity implements OnMapReadyCallbac
 	@Override
 	public boolean onCreateOptionsMenu(Menu menu) {
 		getMenuInflater().inflate(R.menu.main, menu);
-		//if (Build.VERSION.SDK_INT > Build.VERSION_CODES.ICE_CREAM_SANDWICH)
-	//		getActionBar().setIcon(R.drawable.uvicar);
+		menuBusqueda = menu.findItem(R.id.menu_search);
+		SearchView buscador = (SearchView) menuBusqueda.getActionView();
+		buscador.setQueryHint("Buscar placa");
+		buscador.setInputType(InputType.TYPE_CLASS_TEXT
+				| InputType.TYPE_TEXT_FLAG_CAP_CHARACTERS
+				| InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS);
+		buscador.setImeOptions(EditorInfo.IME_ACTION_SEARCH);
+		EditText campoPlaca = buscador.findViewById(androidx.appcompat.R.id.search_src_text);
+		campoPlaca.setTextColor(Color.WHITE);
+		campoPlaca.setHintTextColor(0xFFCCCCCC);
+		buscador.setOnQueryTextListener(new SearchView.OnQueryTextListener() {
+			@Override
+			public boolean onQueryTextSubmit(String query) {
+				buscarEnListaUsuarios(query);
+				buscador.clearFocus();
+				hideKeyboard();
+				return true;
+			}
+
+			@Override
+			public boolean onQueryTextChange(String query) {
+				if (containerListView.getVisibility() == View.VISIBLE) {
+					buscarEnListaUsuarios(query);
+				}
+				return true;
+			}
+		});
+		menuBusqueda.setOnActionExpandListener(new MenuItem.OnActionExpandListener() {
+			@Override
+			public boolean onMenuItemActionExpand(MenuItem item) {
+				cargasFlotas();
+				mostrarContainerLista();
+				return true;
+			}
+
+			@Override
+			public boolean onMenuItemActionCollapse(MenuItem item) {
+				hideKeyboard();
+				containerListView.setVisibility(View.INVISIBLE);
+				return true;
+			}
+		});
 		return true;
 	}
 	@Override
@@ -431,85 +492,82 @@ public class MainActivity extends AppCompatActivity implements OnMapReadyCallbac
 		switch (item.getItemId()) {
 		case R.id.menu_refresh:
 			// TODO: Sincronizar
+			esconderContainerLista();
 			actualizar();
 			return true;
 		case R.id.menu_all:
+			esconderContainerLista();
 			mostrarTodos();
 			return true;
 		case R.id.menu_search:
-			if (containerListView.getVisibility() == View.VISIBLE) {
-				esconderContainerLista();
-			} else {
-				cargasFlotas();
-				mostrarContainerLista();
-			}
+			item.expandActionView();
 			return true;
 		default:
 			return super.onOptionsItemSelected(item);
 		}
 	}
 	private void esconderContainerLista() {
-		YoYo.with(Techniques.FadeOutLeft).duration(350)
-			.withListener(new Animator.AnimatorListener() {
-				@Override
-				public void onAnimationStart(Animator animation) {
-				}
-				@Override
-				public void onAnimationEnd(Animator animation) {
-					containerListView.setVisibility(View.INVISIBLE);
-				}
-				@Override
-				public void onAnimationCancel(Animator animation) {
-					Toast.makeText(MainActivity.this, "canceled",
-							Toast.LENGTH_SHORT).show();
-				}
-				@Override
-				public void onAnimationRepeat(Animator animation) {
-
-				}
-			}).playOn(containerListView);
+		hideKeyboard();
+		containerListView.setVisibility(View.INVISIBLE);
+		if (menuBusqueda != null && menuBusqueda.isActionViewExpanded()) {
+			menuBusqueda.collapseActionView();
+		}
 	}
 	private void mostrarContainerLista() {
-		YoYo.with(Techniques.FadeInLeft).duration(350)
-			.withListener(new Animator.AnimatorListener() {
-				@Override
-				public void onAnimationStart(Animator animation) {
-					containerListView.setVisibility(View.VISIBLE);
-				}
-				@Override
-				public void onAnimationEnd(Animator animation) {
-				}
-				@Override
-				public void onAnimationCancel(Animator animation) {
-					Toast.makeText(MainActivity.this, "canceled",
-							Toast.LENGTH_SHORT).show();
-				}
-				@Override
-				public void onAnimationRepeat(Animator animation) {
-				}
-			}).playOn(containerListView);
+		containerListView.bringToFront();
+		containerListView.setVisibility(View.VISIBLE);
 	}
 	public void actualizar() {
-		final ProgressDialog myPd_ring = ProgressDialog.show(MainActivity.this, "Actualizar:", "Actualizando...", true);
-		myPd_ring.setCancelable(false);
-		new Thread(new Runnable() {
-			@Override
-			public void run() {
-			obtenerunidadesDeWebService();
-			ontenerflotasDeWebService();
-			runOnUiThread(new Runnable() {
-				public void run() {
-				mostrarTodos();
-				if (myPd_ring != null)
-					if (myPd_ring.isShowing())
-						myPd_ring.dismiss();
+		final int idUnidad = idUnidadSeleccionada;
+		final boolean mostrarInformacion = idUnidad != -1
+				&& containerInfo.getVisibility() == View.VISIBLE;
+		final ProgressDialog progreso = ProgressDialog.show(this, "Actualizar", "Actualizando...", true);
+		progreso.setCancelable(false);
+		new Thread(() -> {
+			List<UnidadVO> actualizadas = consultarUnidades();
+			UnidadVO unidadActualizada = buscarUnidadPorId(actualizadas, idUnidad);
+			List<InfoVO> informacionActualizada = mostrarInformacion && unidadActualizada != null
+					? consultarInfo(unidadActualizada, unidadActualizada.getFecha())
+					: null;
+			if (idUnidad == -1 && actualizadas != null) {
+				ontenerflotasDeWebService();
+			}
+			runOnUiThread(() -> {
+				try {
+					if (actualizadas == null || (idUnidad != -1 && unidadActualizada == null)) {
+						Toast.makeText(this, "No se pudo actualizar. Se conserva la última ubicación.",
+								Toast.LENGTH_LONG).show();
+						return;
+					}
+					unidades = actualizadas;
+					initLista();
+					if (unidadActualizada != null) {
+						flagMasPuntos = 0;
+						mostrarUnidad(unidadActualizada);
+						if (mostrarInformacion) {
+							info = informacionActualizada;
+							mostrarInformacionUnidad();
+						}
+					} else {
+						mostrarTodos();
+					}
+				} finally {
+					progreso.dismiss();
 				}
 			});
-			}
 		}).start();
 	}
+	private UnidadVO buscarUnidadPorId(List<UnidadVO> lista, int id) {
+		if (lista != null && id != -1) {
+			for (UnidadVO unidad : lista) {
+				if (unidad.getId() == id) {
+					return unidad;
+				}
+			}
+		}
+		return null;
+	}
 	private void initWidgets() {
-		initTextBusqueda();
 		containerListView = (LinearLayout) findViewById(R.id.containerListViewUnidades);
 		containerInfo = (ScrollView) findViewById(R.id.containerInfo);
 		botonMasPuntos = (Button) findViewById(R.id.buttonPuntos);
@@ -535,6 +593,12 @@ public class MainActivity extends AppCompatActivity implements OnMapReadyCallbac
 		Log.d("WIDGETS", "4");
 	}
 	private void cargasFlotas() {
+		if (flotas == null || flotas.isEmpty()) {
+			if (unidades != null) {
+				initLista();
+			}
+			return;
+		}
 		AdapterFlotas adapter = new AdapterFlotas(flotas, this);
 		unidadesListView.setAdapter(adapter);
 		unidadesListView.setOnItemClickListener(new OnItemClickListener() {
@@ -607,10 +671,10 @@ public class MainActivity extends AppCompatActivity implements OnMapReadyCallbac
 		Log.d("Lista", "+Puntos: "+ vo.getMarcagps());
 
 		setTitle(vo.getNombre());
-		textBusqueda.setText("");
 		AdapterUnidades adaptersito = new AdapterUnidades(unidades,MainActivity.this);
 		unidadesListView.setAdapter(adaptersito);
 		seleccionado = vo.getOrden();
+		idUnidadSeleccionada = vo.getId();
 		Log.d("Lista", "seleccionado: "+ seleccionado);
 		puntoSeleccionado = 0;
 		if (botonMasPuntos.getVisibility() == View.INVISIBLE) {
@@ -750,13 +814,16 @@ public class MainActivity extends AppCompatActivity implements OnMapReadyCallbac
 		}).start();
 	}
 	private void ontenerflotasDeWebService() {
-		flotas = new ArrayList<FlotaVO>();
+		List<FlotaVO> actualizadas = new ArrayList<>();
 		DateFormat df = new SimpleDateFormat("yyyy-MM-dd HH:mm:ss");
 		Calendar c = Calendar.getInstance();
 		Date d = c.getTime();
 		JSONParser jsonparser2 = new JSONParser();
 		String response = jsonparser2.getResponse(Common.SERVIDOR_WEB_SERVICE + "/WebServiceUvicar/devolverflotas", Common.COOKIE);
-		if (response.equalsIgnoreCase("expiro\n")) {
+		if (response == null) {
+			return;
+		}
+		if ("expiro".equalsIgnoreCase(response.trim())) {
 			cerrarAplicacion();
 			return;
 		}
@@ -770,8 +837,9 @@ public class MainActivity extends AppCompatActivity implements OnMapReadyCallbac
 				vo.setKey(jsonObject.getString("key"));
 				vo.setOrden(i);
 
-				flotas.add(vo);
+				actualizadas.add(vo);
 			}
+			flotas = actualizadas;
 		}  catch (Exception e) {
 			e.printStackTrace();
 		}
@@ -786,27 +854,7 @@ public class MainActivity extends AppCompatActivity implements OnMapReadyCallbac
 				obtenerInfo();
 				runOnUiThread(new Runnable() {
 					public void run() {
-						if (info != null && info.size() > 0) {
-							textViewVelocidad.setText(String.valueOf(info
-									.get(0).getVelocidad()) + " Km/h");
-							textViewMotor.setText(String.valueOf(info
-									.get(0).getEstadoMotor()));
-							textViewMovilizado.setText(String.valueOf(info
-									.get(0).getInmovilizado()));
-							textViewPestillos.setText(String.valueOf(info
-									.get(0).getPestillos()));
-							textViewReferencia.setText(String.valueOf(info
-									.get(0).getReferencia()));
-						} else {
-							Toast.makeText(MainActivity.this,
-									"Error al Cargar la Información.",
-									Toast.LENGTH_LONG).show();
-							textViewVelocidad.setText("");
-							textViewMotor.setText("");
-							textViewMovilizado.setText("");
-							textViewPestillos.setText("");
-							textViewReferencia.setText("");
-						}
+						mostrarInformacionUnidad();
 						if (myPd_ring != null)
 							if (myPd_ring.isShowing())
 								myPd_ring.dismiss();
@@ -829,6 +877,7 @@ public class MainActivity extends AppCompatActivity implements OnMapReadyCallbac
 	private void mostrarAlgunos(List<UnidadVO> filtrada) {
 
 		if (filtrada != null) {
+			idUnidadSeleccionada = -1;
 			setTitle("");
 			botonMasPuntos.setVisibility(View.INVISIBLE);
 			botonAntes.setVisibility(View.INVISIBLE);
@@ -882,15 +931,26 @@ public class MainActivity extends AppCompatActivity implements OnMapReadyCallbac
 		}
 	}
 	private void obtenerunidadesDeWebService() {
-		unidades = new ArrayList<UnidadVO>();
+		List<UnidadVO> actualizadas = consultarUnidades();
+		if (actualizadas != null) {
+			unidades = actualizadas;
+		} else if (unidades == null) {
+			unidades = new ArrayList<>();
+		}
+	}
+	private List<UnidadVO> consultarUnidades() {
+		List<UnidadVO> actualizadas = new ArrayList<>();
 		DateFormat df = new SimpleDateFormat("yyyy-MM-dd HH:mm:ss");
 		Calendar c = Calendar.getInstance();
 		Date d = c.getTime();
 		JSONParser jsonparser2 = new JSONParser();
 		String response = jsonparser2.getResponse(Common.SERVIDOR_WEB_SERVICE + "/WebServiceUvicar/devolverunidadesultimatransmision", Common.COOKIE);
-		if (response.equalsIgnoreCase("expiro\n")) {
+		if (response == null) {
+			return null;
+		}
+		if ("expiro".equalsIgnoreCase(response.trim())) {
 			cerrarAplicacion();
-			return;
+			return null;
 		}
 		try {
 			JSONArray jsonArray = new JSONArray(response);
@@ -908,22 +968,28 @@ public class MainActivity extends AppCompatActivity implements OnMapReadyCallbac
 				vo.setOrden(i);
 				vo.setMarcagps(jsonObject.getString("marcaGPS"));
 				vo.setcNroGps(jsonObject.getString("cNroGps"));
-				unidades.add(vo);
+				actualizadas.add(vo);
 			}
+			return actualizadas;
 		} catch (ParseException e) {
 			e.printStackTrace();
 		} catch (Exception e) {
 			e.printStackTrace();
 		}
+		return null;
 	}
 	public void mandarComando(View v) {
 			crearDialogoComando();
 	}
 	private void crearDialogoComando() {
-		//Log.d("Lista", "Nombre: "+unidades.get(seleccionado).getNombre());
-		//Log.d("Lista", "Marca: "+ unidades.get(seleccionado).getMarcagps());
-		Log.d("Lista", "Marca del GPS: "+ unidades.get(seleccionado).getMarcagps());
-		if(unidades.get(seleccionado).getMarcagps().compareTo("Ruptela")==0){
+		if (unidades == null || seleccionado < 0 || seleccionado >= unidades.size()) {
+			Toast.makeText(this, "Seleccione una unidad para enviar comandos.", Toast.LENGTH_LONG).show();
+			return;
+		}
+		String marcaGps = unidades.get(seleccionado).getMarcagps();
+		marcaGps = marcaGps == null ? "" : marcaGps.trim();
+		Log.d("Lista", "Marca del GPS: " + marcaGps);
+		if ("Ruptela".equalsIgnoreCase(marcaGps)) {
 			final String comandos[] = { "Inmovilizar", "Movilizar", "Abrir Pestillos", "Cerrar Pestillos", "Reiniciar GPS" };
 			final String claves[] = { "1080700", "1080701", "1080702", "1080703", "1080704" };
 			Log.d("Lista","ENTRO RUPTELA");
@@ -974,7 +1040,7 @@ public class MainActivity extends AppCompatActivity implements OnMapReadyCallbac
 				}
 			});
 			dialogoComando.show();
-		}else if(unidades.get(seleccionado).getMarcagps().compareTo("Suntech")==0){
+		}else if ("Suntech".equalsIgnoreCase(marcaGps)) {
 			final String comandosSuntech[] = { "Inmovilizar", "Movilizar", "Reiniciar GPS" };
 			final String clavesSuntech[] = { "102", "103", "-1" };
 			Log.d("Lista","ENTRO SUNTECH");
@@ -1030,7 +1096,7 @@ public class MainActivity extends AppCompatActivity implements OnMapReadyCallbac
 				}
 			});
 			dialogoComando.show();
-		}else if(unidades.get(seleccionado).getMarcagps().compareTo("Cellocator")==0){
+		}else if ("Cellocator".equalsIgnoreCase(marcaGps)) {
 			final String comandos[] = { "Inmovilizar", "Movilizar", "Abrir Pestillos", "Cerrar Pestillos", "Reiniciar GPS" };
 			final String claves[] = { "21", "21", "29", "22", "-1" };
 			Log.d("Lista","ENTRO CELLOCATOR");
@@ -1081,6 +1147,13 @@ public class MainActivity extends AppCompatActivity implements OnMapReadyCallbac
 				}
 			});
 			dialogoComando.show();
+		} else {
+			new AlertDialog.Builder(this)
+					.setTitle("Enviar comandos")
+					.setMessage("Los comandos no están disponibles para el GPS "
+							+ (marcaGps.isEmpty() ? "sin marca registrada" : marcaGps) + ".")
+					.setPositiveButton("Aceptar", null)
+					.show();
 		}
 	}
 	String ResultadoRuptela="";
@@ -1420,6 +1493,7 @@ public class MainActivity extends AppCompatActivity implements OnMapReadyCallbac
 		}
 	}
 	private void mostrarTodos() {
+		idUnidadSeleccionada = -1;
 		setTitle("");
 		desaparecer(botonMasPuntos);
 		desaparecer(botonAntes);
@@ -1500,62 +1574,73 @@ public class MainActivity extends AppCompatActivity implements OnMapReadyCallbac
 
 	}
 	private void obtenerInfo() {
-		Log.d("INFO", "ENTRO OBTENER INFO");
-		info = new ArrayList<InfoVO>();
-		info.clear();
-		DateFormat df = new SimpleDateFormat("yyyy-MM-dd HH:mm:ss");
-		final UnidadVO vo = unidades.get(seleccionado);
-		//Log.d("INFO", "unidades: "+unidades.get(0));
-		//Log.d("INFO", "seleccionado: "+seleccionado);
-		//Log.d("INFO", "vo.getcNroGps(): "+vo.getcNroGps());
-		//Log.d("INFO", "vo.getPosiciones(): "+vo.getPosiciones().size());
-		//Log.d("INFO", "puntoSeleccionado: "+puntoSeleccionado);
-		//Log.d("INFO", "vo.getFecha(): "+vo.getFecha());
-		//Log.d("INFO", "vo.getFecha().getTime(): "+vo.getFecha().getTime());
-		long fecha = 0L;
-		String fechaConsulta="";
-		Date date2;
-		DateFormat df2 = new SimpleDateFormat("yyyyMMddHHmmss");
-		if (puntoSeleccionado != vo.getPosiciones().size()) {
-			Date result;
-			try {
-				result = df.parse(vo.getHorasPosiciones()
-						.get(puntoSeleccionado));
-				fecha = result.getTime();
-				date2=new Date(fecha);
-				fechaConsulta=df2.format(date2);
-			} catch (ParseException e) {
-				e.printStackTrace();
-			}
-		} else {
-			//fecha = vo.getFecha().getTime();
-			date2=new Date(vo.getFecha().getTime());
-			fechaConsulta=df2.format(date2);
-			//Log.d("INFO", "df2.format(date2): "+df2.format(date2));
-		}
-		Log.d("INFO","ID: "+ vo.getId());
-		Log.d("INFO", "fechaConsulta: "+fechaConsulta);
-		JSONParser jsonparser2 = new JSONParser();
-		String response = jsonparser2.getResponse(Common.SERVIDOR_WEB_SERVICE
-				+ "/WebServiceUvicar/masinfo/" + vo.getId() + "/" + fechaConsulta,
-				Common.COOKIE);
-		Log.d("Probando", response);
-
-		if (response.equalsIgnoreCase("expiro\n")) {
-			cerrarAplicacion();
+		if (unidades == null || seleccionado < 0 || seleccionado >= unidades.size()) {
+			info = null;
 			return;
+		}
+		UnidadVO unidad = unidades.get(seleccionado);
+		Date fecha = unidad.getFecha();
+		if (puntoSeleccionado >= 0 && puntoSeleccionado < unidad.getHorasPosiciones().size()) {
+			try {
+				fecha = new SimpleDateFormat("yyyy-MM-dd HH:mm:ss").parse(
+						unidad.getHorasPosiciones().get(puntoSeleccionado));
+			} catch (ParseException e) {
+				Log.e(TAG, "No se pudo obtener la fecha del punto", e);
+				info = null;
+				return;
+			}
+		}
+		info = consultarInfo(unidad, fecha);
+	}
+	private List<InfoVO> consultarInfo(UnidadVO unidad, Date fecha) {
+		if (fecha == null) {
+			return null;
+		}
+		String fechaConsulta = new SimpleDateFormat("yyyyMMddHHmmss").format(fecha);
+		String response = new JSONParser().getResponse(Common.SERVIDOR_WEB_SERVICE
+				+ "/WebServiceUvicar/masinfo/" + unidad.getId() + "/" + fechaConsulta,
+				Common.COOKIE);
+		if (response == null) {
+			return null;
+		}
+		if ("expiro".equalsIgnoreCase(response.trim())) {
+			cerrarAplicacion();
+			return null;
 		}
 		try {
 			JSONArray jsonArray = new JSONArray(response);
+			List<InfoVO> resultado = new ArrayList<>();
 			for (int i = 0; i < jsonArray.length(); i++) {
-				JSONObject jsonObject = jsonArray.getJSONObject(i);
-				info.add(new InfoVO(jsonObject));
+				resultado.add(new InfoVO(jsonArray.getJSONObject(i)));
 			}
-		}
-		catch (Exception e) {
-			e.printStackTrace();
+			return resultado;
+		} catch (Exception e) {
+			Log.e(TAG, "No se pudo actualizar la información de la unidad", e);
+			return null;
 		}
 	}
+	private void mostrarInformacionUnidad() {
+		if (info != null && !info.isEmpty()) {
+			try {
+				InfoVO datos = info.get(0);
+				textViewVelocidad.setText(datos.getVelocidad() + " Km/h");
+				textViewMotor.setText(datos.getEstadoMotor());
+				textViewMovilizado.setText(datos.getInmovilizado());
+				textViewPestillos.setText(datos.getPestillos());
+				textViewReferencia.setText(datos.getReferencia());
+				return;
+			} catch (RuntimeException e) {
+				Log.e(TAG, "Información de la unidad incompleta", e);
+			}
+		}
+		Toast.makeText(this, "Error al cargar la información.", Toast.LENGTH_LONG).show();
+		textViewVelocidad.setText("—");
+		textViewMotor.setText("—");
+		textViewMovilizado.setText("—");
+		textViewPestillos.setText("—");
+		textViewReferencia.setText("—");
+	}
+
 	public void antes(View v) {
 		if (containerInfo.getVisibility() == View.VISIBLE)
 			desaparecer(containerInfo);
@@ -1755,90 +1840,57 @@ public class MainActivity extends AppCompatActivity implements OnMapReadyCallbac
 	}
 	private BitmapDescriptor obtenerIcono(UnidadVO vo) {
 		Point size = obtenerTamanioPantalla();
-		int width = size.x;
-		int height = size.y;
-		int anchoBitmap = 0;
-		int altoBitmap = 0;
+		int anchoBase = Math.min(size.x, size.y) / 3;
+		int altoBase = Math.max(size.x, size.y) / 10;
+		int margen = 10;
+		int borde = 3;
+		String placa = vo.getNombre();
+		String fechaHora = new SimpleDateFormat("yyyy/MM/dd HH:mm:ss", java.util.Locale.ROOT)
+				.format(vo.getFecha());
 
-		if (width < height) {
-			anchoBitmap = width / 3;
-			altoBitmap = height / 10;
-		} else {
-			anchoBitmap = height / 3;
-			altoBitmap = width / 10;
-		}
-		Bitmap.Config conf = Bitmap.Config.ARGB_8888;
-		// Bitmap bmp = Bitmap.createBitmap(220, 115, conf);
-		Bitmap bmp = Bitmap.createBitmap(anchoBitmap, altoBitmap, conf);
+		Paint color = new Paint(Paint.ANTI_ALIAS_FLAG);
+		color.setTypeface(Typeface.create(Typeface.DEFAULT, Typeface.BOLD));
+		float tamanoPlaca = Math.max(1, (int) (altoBase / 3.5));
+		color.setTextSize(tamanoPlaca);
+		float anchoPlaca = color.measureText(placa);
+		Paint.FontMetrics metricasPlaca = color.getFontMetrics();
+
+		color.setTypeface(Typeface.create(Typeface.DEFAULT, Typeface.ITALIC));
+		float tamanoFecha = Math.max(1, (int) (altoBase / 4.5));
+		color.setTextSize(tamanoFecha);
+		float anchoFecha = color.measureText(fechaHora);
+		Paint.FontMetrics metricasFecha = color.getFontMetrics();
+
+		Bitmap flechita = BitmapFactory.decodeResource(getResources(), R.drawable.flecha_azul);
+		Bitmap hombresito = BitmapFactory.decodeResource(getResources(), R.drawable.ic_user_azul);
+		int anchoBitmap = Math.max(anchoBase,
+				(int) Math.ceil(Math.max(anchoPlaca, anchoFecha)) + margen * 2);
+		float posicionPlaca = margen - metricasPlaca.top;
+		float posicionFecha = posicionPlaca + metricasPlaca.bottom + margen / 2f - metricasFecha.top;
+		int altoPanel = Math.max(altoBase - flechita.getHeight(),
+				(int) Math.ceil(posicionFecha + metricasFecha.bottom) + margen);
+		int altoBitmap = altoPanel + flechita.getHeight();
+
+		Bitmap bmp = Bitmap.createBitmap(anchoBitmap, altoBitmap, Bitmap.Config.ARGB_8888);
 		Canvas canvas1 = new Canvas(bmp);
-
-		// paint defines the text color,
-		// stroke width, size
-		Paint color = new Paint();
-		color.setTextSize(22);
-
-		// canvas1.drawBitmap(BitmapFactory.decodeResource(getResources(),
-		// R.drawable.flecha_azul), 85,75, color);
-
-		BitmapFactory.Options optflech = new BitmapFactory.Options();
-		optflech.outHeight = 20;
-		Bitmap flechita = BitmapFactory.decodeResource(getResources(), R.drawable.flecha_azul, optflech);
-		canvas1.drawBitmap(flechita, (anchoBitmap / 2) - 10, altoBitmap - flechita.getHeight() - 2, color);
-
+		canvas1.drawBitmap(flechita, (anchoBitmap - flechita.getWidth()) / 2f,
+				altoPanel, color);
 		color.setColor(Color.parseColor("#0007D2"));
-		// canvas1.drawRect(0, 0, 220, 95, color);
-		canvas1.drawRect(0, 0, anchoBitmap, altoBitmap - 20, color);
-
-		color.setColor(Color.parseColor("#dAdAdA"));
-		// canvas1.drawRect(3, 3, 217, 92, color);
-		canvas1.drawRect(3, 3, anchoBitmap - 3, altoBitmap - 23, color);
-
-		// canvas1.drawBitmap(BitmapFactory.decodeResource(getResources(),
-		// R.drawable.ic_user_azul), 65,10, color);
-		BitmapFactory.Options opt = new BitmapFactory.Options();
-		opt.outHeight = altoBitmap - 25;
-
-		Bitmap hombresito = BitmapFactory.decodeResource(getResources(),
-				R.drawable.ic_user_azul, opt);
-
-		canvas1.drawBitmap(hombresito,
-				(anchoBitmap / 2) - (hombresito.getWidth() / 2), 6, color);
+		canvas1.drawRect(0, 0, anchoBitmap, altoPanel, color);
+		color.setColor(Color.parseColor("#DADADA"));
+		canvas1.drawRect(borde, borde, anchoBitmap - borde, altoPanel - borde, color);
+		canvas1.drawBitmap(hombresito, (anchoBitmap - hombresito.getWidth()) / 2f, 6, color);
 
 		color.setColor(Color.parseColor("#2B2B2B"));
-		// modify canvas
-
-		int tamanoLetra = (int) (altoBitmap / 3.5);
-
-		// color.setTextSize(26);
-		color.setTextSize(tamanoLetra);
-
 		color.setTypeface(Typeface.create(Typeface.DEFAULT, Typeface.BOLD));
-
-		if (vo.getNombre().length() > 14) {
-			canvas1.drawText(vo.getNombre().substring(0, 12) + "...", 10,
-					tamanoLetra, color);
-		} else {
-			canvas1.drawText(vo.getNombre(), 10, tamanoLetra, color);
-		}
-
-		// color.setTextSize(23);
-		color.setTextSize((int) (altoBitmap / 4.5));
+		color.setTextSize(tamanoPlaca);
+		canvas1.drawText(placa, margen, posicionPlaca, color);
 		color.setTypeface(Typeface.create(Typeface.DEFAULT, Typeface.ITALIC));
-
-		Log.d("MAIN", vo.getFecha() + "");
-
-		DateFormat fecha = new SimpleDateFormat("yyyy/MM/dd");
-		String convertidoF = fecha.format(vo.getFecha());
-		Log.d("MAIN", convertidoF);
-
-		// Tambien se puede obtener solo la hora
-		DateFormat hora = new SimpleDateFormat("HH:mm:ss");
-		String convertidoH = hora.format(vo.getFecha());
-		Log.d("MAIN", convertidoH);
-
-		canvas1.drawText(convertidoF + " " + convertidoH, 0, tamanoLetra * 2 + 10, color);
+		color.setTextSize(tamanoFecha);
+		canvas1.drawText(fechaHora, margen, posicionFecha, color);
 		return BitmapDescriptorFactory.fromBitmap(bmp);
 	}
+
 	@Override
 	protected void onResume() {
 		super.onResume();
@@ -1869,43 +1921,23 @@ public class MainActivity extends AppCompatActivity implements OnMapReadyCallbac
 		});
 
 	}
-	private void initTextBusqueda() {
-		textBusqueda = (EditText) this.findViewById(R.id.txtBusquedaUnidad);
-		textBusqueda.addTextChangedListener(new TextWatcher() {
-			@Override
-			public void afterTextChanged(Editable s) {
-			}
-			@Override
-			public void beforeTextChanged(CharSequence s, int start, int count, int after) {
-			}
-			@Override
-			public void onTextChanged(CharSequence s, int start, int before, int count) {
-				seleccionado = -1;
-				buscarEnListaUsuarios(s.toString());
-			}
-		});
-	}
 	private void buscarEnListaUsuarios(String s) {
-		//desaparecer(containerInfo);
-		Log.d("Lista", "ENtrada: "+ s);
-		if (!s.equalsIgnoreCase("")) {
-			initLista();
-			List<UnidadVO> listaBusqueda = new ArrayList<UnidadVO>();
-			for (int i = 0; i < unidades.size(); i++) {
-				if (unidades.get(i).getNombre().toUpperCase().contains(s.toUpperCase())) {
-					listaBusqueda.add(unidades.get(i));
-				}
-			}
-			AdapterUnidades adapter = new AdapterUnidades(listaBusqueda,MainActivity.this);
-			unidadesListView.setAdapter(adapter);
-			if (listaBusqueda.size() > 0) {
-				// mostrarAlgunos(listaBusqueda);
-			} else
-				mapa.clear();
-		} else {
-			mostrarAlgunos(unidades);
+		if (unidades == null) {
+			return;
 		}
-
+		initLista();
+		String consulta = s.trim().toUpperCase(java.util.Locale.ROOT);
+		if (consulta.isEmpty()) {
+			return;
+		}
+		List<UnidadVO> listaBusqueda = new ArrayList<UnidadVO>();
+		for (UnidadVO unidad : unidades) {
+			if (unidad.getNombre() != null
+					&& unidad.getNombre().toUpperCase(java.util.Locale.ROOT).contains(consulta)) {
+				listaBusqueda.add(unidad);
+			}
+		}
+		unidadesListView.setAdapter(new AdapterUnidades(listaBusqueda, this));
 	}
 	/*private void crearunidadesDePrueba() {
 		unidades = new ArrayList<UnidadVO>();
